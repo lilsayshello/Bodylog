@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>體重與飲食紀錄</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="體重飲食">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fbf8ee">
+<style>
+:root{--bg:#fbf8ee;--card:rgba(255,255,255,.94);--ink:#2b2d42;--muted:#7d7a72;--line:#ece7da;--soft:#f6f2e6;
+--yellow:#f7e463;--coral:#f2606f;--green:#5cc489;--cyan:#5bc6e6;--purple:#9a6fb0;--orange:#f6a25b;--warn:#d9534f;--accent2:#3aa76d;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+
+/* 背景裝飾：固定在畫面上，圖形都完整放在畫面內 */
+.deco{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.deco span{position:absolute;display:block}
+.glow{border-radius:50%;background:radial-gradient(circle,rgba(255,240,110,.8) 0%,rgba(255,240,110,0) 68%)}
+.g1{width:520px;height:520px;left:-220px;top:30%}
+.g2{width:460px;height:460px;right:-180px;top:-170px}
+.g3{width:560px;height:560px;right:4%;bottom:-300px}
+.s-cyan{width:104px;height:104px;background:var(--cyan);border-radius:22px;transform:rotate(-18deg);left:40px;top:150px}
+.s-tri{width:96px;height:88px;background:var(--yellow);clip-path:polygon(0 100%,100% 100%,50% 0);left:56px;top:46%;transform:rotate(14deg)}
+.s-purple{width:120px;height:120px;background:var(--purple);border-top-right-radius:100%;left:36px;bottom:40px}
+.s-ring{width:118px;height:118px;border:20px solid var(--coral);border-radius:50%;right:38px;top:96px}
+.s-half{width:80px;height:40px;background:var(--orange);border-radius:80px 80px 0 0;right:56px;top:270px;transform:rotate(200deg)}
+.s-pie{width:60px;height:60px;border-radius:50%;background:conic-gradient(var(--coral) 0 90deg,var(--green) 90deg 270deg,transparent 270deg);right:70px;top:54%}
+.s-green{width:100px;height:100px;background:var(--green);border-radius:24px;transform:rotate(22deg);right:46px;bottom:56px}
+.m{width:14px;height:14px}
+.m1{background:var(--coral);left:126px;top:96px}
+.m2{background:var(--cyan);left:150px;top:120px;width:10px;height:10px}
+.m3{background:var(--purple);right:150px;top:236px;transform:rotate(30deg)}
+.m4{background:var(--green);left:62px;top:66%;width:11px;height:11px}
+.m5{border-radius:50%;background:var(--orange);right:56px;top:72%;width:16px;height:16px}
+@media(max-width:1180px){.deco span:not(.glow){opacity:.28;transform:scale(.75)}}
+
+/* 版面 */
+.wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:18px 18px 90px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.logo{font-weight:900;font-size:17px;letter-spacing:.04em}
+.logo small{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.12em}
+.hero{padding:20px 4px 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.tag{font-family:"Courier New",Consolas,monospace;font-size:14px;letter-spacing:.06em;transform:rotate(-4deg);display:inline-block;margin-bottom:10px}
+h1{font-size:clamp(28px,5vw,44px);font-weight:900;letter-spacing:.08em;line-height:1.35;margin:0}
+.streak{background:#fff;border-radius:20px;padding:12px 18px;box-shadow:0 8px 28px rgba(80,70,30,.08);text-align:center;min-width:130px}
+.streak .n{font-size:30px;font-weight:900;color:var(--coral);line-height:1.1}
+.streak .l{font-size:12px;color:var(--muted);font-weight:600}
+.streak .x{font-size:12px;margin-top:4px;font-weight:600}
+h2{font-size:18px;font-weight:900;margin:0 0 14px;letter-spacing:.04em}
+h2 .en{display:block;font-family:"Courier New",Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:.22em;margin-bottom:3px}
+.c1{color:var(--coral)}.c2{color:#2fa3c7}.c3{color:var(--accent2)}.c4{color:var(--purple)}.c5{color:#e08a2e}
+.card{background:var(--card);border-radius:24px;padding:22px;margin-bottom:16px;box-shadow:0 8px 28px rgba(80,70,30,.07);backdrop-filter:blur(6px)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:5px;font-weight:600}
+input,select,textarea{font:inherit;font-size:15px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);background:#fffdf7;min-width:0;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
+input[type=number]{width:110px}
+.w70{width:80px!important}.w90{width:104px!important}.w100{width:110px}.w200{width:200px}
+button{font:inherit;font-size:14px;font-weight:700;padding:9px 18px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:transform .1s,filter .15s,background .15s}
+button:hover{filter:brightness(.97)}
+button:active{transform:scale(.96)}
+button.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+button:disabled{opacity:.5;cursor:default}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{display:flex;align-items:center;gap:7px;padding:8px 16px;box-shadow:0 2px 8px rgba(80,70,30,.05)}
+.tabs button::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--dc);transform:rotate(45deg)}
+.tabs button:nth-child(1){--dc:var(--coral)}.tabs button:nth-child(2){--dc:var(--cyan)}.tabs button:nth-child(3){--dc:var(--green)}.tabs button:nth-child(4){--dc:var(--purple)}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pills button{font-size:13px;padding:7px 14px;font-weight:700}
+.pills button.on{background:#fff6b8;border-color:var(--yellow)}
+.msg{font-size:13px;color:var(--accent2);font-weight:600;line-height:1.7}
+.err{color:var(--warn)}
+.small{font-size:12px;color:var(--muted);line-height:1.7}
+.daybar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px}
+.daybar input{font-size:16px;font-weight:700}
+.daybar button:not(.ghost){width:40px;height:40px;padding:0;font-size:18px}
+.hint{background:#fff9d6;font-size:14px;line-height:1.7;border:1.5px dashed var(--yellow);box-shadow:none}
+.hint button{margin-left:6px;padding:5px 12px;font-size:13px}
+.sumgrid{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.ring-wrap{position:relative;width:150px;height:150px;flex:none}
+.ring-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring-text .big{font-size:32px;font-weight:900}
+.ring-text .sm{font-size:12px;color:var(--muted)}
+.macros{flex:1;min-width:240px}
+.mrow{margin-bottom:12px}
+.mlab{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;font-weight:600}
+.mbar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
+.mbar div{height:100%;background:var(--green);border-radius:99px}
+.mrow.c .mbar div{background:var(--yellow)}.mrow.f .mbar div{background:var(--coral)}
+.status{font-size:14px;margin-top:8px;line-height:1.7}
+
+/* 快速記一餐 */
+.drop{border:2.5px dashed #e6dcc3;border-radius:20px;padding:22px;margin-top:14px;text-align:center;background:#fffdf5;transition:background .15s,border-color .15s}
+.drop.over{background:#fff6b8;border-color:var(--yellow)}
+.drop .big{font-size:17px;font-weight:900;margin-bottom:6px}
+.drop .bigbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0 10px}
+.drop .bigbtns button{font-size:16px;padding:12px 24px}
+.drop ol{text-align:left;display:inline-block;margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.9;color:var(--ink)}
+.drop ol li::marker{font-weight:900;color:var(--coral)}
+.qtext{display:flex;gap:8px;margin-top:12px}
+.qtext input{flex:1}
+#qMsg{margin-top:10px;min-height:1em}
+#photoPreview{max-width:200px;max-height:140px;border-radius:14px;margin:10px auto 0;display:block}
+
+/* 一鍵加入 */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{font-size:14px;font-weight:700;padding:8px 14px;background:#fffdf7;text-align:left;line-height:1.3}
+.chip small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+.chip:hover{background:#fff6b8}
+details summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--muted);margin-top:14px}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:16px}
+.grid2 .card{margin-bottom:0}
+.wstep{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wstep .wval{font-size:30px;font-weight:900;width:110px;text-align:center;border:none;background:transparent;padding:4px}
+.wstep .wbtn{width:44px;height:44px;padding:0;font-size:15px}
+.water{display:flex;align-items:center;gap:10px}
+.cups{display:flex;gap:5px;flex-wrap:wrap;flex:1}
+.cup{width:22px;height:28px;border-radius:4px 4px 8px 8px;border:2px solid var(--cyan);background:transparent}
+.cup.full{background:var(--cyan)}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;white-space:nowrap;font-size:12px}
+td.num{font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+.del{border:none;background:none;color:var(--muted);padding:2px 8px;font-size:12px;font-weight:600}
+.del:hover{color:var(--coral)}
+.mealblk{margin-bottom:14px}
+.mealhd{display:flex;justify-content:space-between;font-weight:900;font-size:14px;padding:6px 12px;background:var(--soft);border-radius:10px}
+.fitem{display:flex;justify-content:space-between;align-items:center;padding:9px 6px;border-bottom:1px dashed var(--line);font-size:14px;gap:10px}
+.fr{display:flex;align-items:center;gap:2px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+.star{border:none;background:none;padding:2px 4px;font-size:16px;color:#c9bfa8}.star.on{color:#e8b100}
+.kc{border:none;background:none;padding:2px 6px;font-weight:800;text-decoration:underline dotted #c9bfa8;text-underline-offset:3px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 8px 28px rgba(80,70,30,.07);border-top:5px solid var(--sc)}
+.stat:nth-child(1){--sc:var(--coral)}.stat:nth-child(2){--sc:var(--green)}.stat:nth-child(3){--sc:var(--cyan)}.stat:nth-child(4){--sc:var(--purple)}.stat:nth-child(5){--sc:var(--orange)}
+.stat .k{font-size:12px;color:var(--muted);font-weight:600}
+.stat .v{font-size:22px;font-weight:900;margin-top:4px}
+.stat .s{font-size:12px;color:var(--muted);margin-top:2px}
+.notes p{margin:6px 0;font-size:14px;line-height:1.75}
+.notes .warn{color:var(--warn)}
+canvas.chart{width:100%;height:260px;display:block}
+.rtabs button{padding:6px 13px;font-size:12px}
+.rtabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.legend{font-size:12px;color:var(--muted);display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:4px}
+.aiout{background:#fff9d6;border-radius:16px;padding:16px;margin-top:14px;font-size:14px;line-height:1.85;white-space:pre-wrap}
+.info{background:var(--soft);border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.85;margin-top:14px}
+.steps{padding-left:22px;margin:6px 0;font-size:14px;line-height:1.85}
+.filebtn{display:inline-block;padding:12px 24px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;color:var(--ink);font-size:16px;font-weight:700;background:#fff}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);background:var(--ink);color:#fff;padding:12px 14px 12px 20px;border-radius:999px;font-size:14px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#toast button{background:#fff;color:var(--ink);border:none;padding:6px 14px;font-size:13px}
+#toast button{white-space:nowrap;flex:none}
+@media(max-width:600px){#toast{font-size:13px;border-radius:18px;bottom:14px}}
+@media(max-width:600px){.card{padding:18px;border-radius:20px}.hero{padding:14px 2px}}
+.touch .pc-only{display:none!important}
+body:not(.touch) .mobile-only{display:none!important}
+.install{background:#2b2d42;color:#fff;font-size:14px;line-height:1.8;box-shadow:none}
+.install b{color:var(--yellow)}
+.install button{margin-top:8px;background:transparent;color:#fff;border-color:rgba(255,255,255,.4);font-size:13px;padding:6px 14px}
+.danger{color:var(--warn);border-color:#f1c4c2}
+.photobtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.photobtns .filebtn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+@media(max-width:700px){
+  .wrap{padding:calc(10px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom))}
+  .topbar .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.97);padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:6px;flex-wrap:nowrap;box-shadow:0 -6px 24px rgba(80,70,30,.1);border-radius:22px 22px 0 0}
+  .topbar .tabs button{flex:1;justify-content:center;padding:11px 0;font-size:14px;box-shadow:none}
+  #toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+  h1{font-size:28px}
+  .hero{padding:8px 2px 12px}
+  .streak{padding:8px 14px;min-width:0}
+  .streak .n{font-size:24px}
+  input,select,textarea{font-size:16px}
+  .drop{padding:18px 14px}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="deco" aria-hidden="true">
+  <span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span>
+  <span class="s-cyan"></span><span class="s-tri"></span><span class="s-purple"></span>
+  <span class="s-ring"></span><span class="s-half"></span><span class="s-pie"></span><span class="s-green"></span>
+  <span class="m m1"></span><span class="m m2"></span><span class="m m3"></span><span class="m m4"></span><span class="m m5"></span>
+</div>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="logo">體重與飲食紀錄<small>DAILY BODY LOG</small></div>
+    <nav class="tabs" id="nav">
+      <button data-tab="today" class="on">今天</button>
+      <button data-tab="weight">體重</button>
+      <button data-tab="week">週報</button>
+      <button data-tab="settings">設定</button>
+    </nav>
+  </div>
+
+  <!-- 今天 -->
+  <section id="tab-today">
+    <header class="hero">
+      <div>
+        <div class="tag">little by little, "I'm doing ok!"</div>
+        <h1>每天一點點，<br>好好照顧自己。</h1>
+      </div>
+      <div class="streak" id="streak"></div>
+    </header>
+
+    <div id="installTip" class="card install" hidden>
+      <div>第一次使用，先把它加到主畫面：</div>
+      <div>點 Safari 下方的 <b>分享按鈕</b>（方框加向上箭頭）→ 往下找 <b>「加入主畫面」</b> → 新增。之後都從主畫面的圖示打開。</div>
+      <div style="opacity:.8;font-size:13px">在 Safari 裡記的資料不會跟著搬到主畫面的 App，所以先加再開始記。</div>
+      <button id="installClose">我知道了</button>
+    </div>
+    <div id="setupHint" class="card hint" hidden></div>
+
+    <div class="card daybar">
+      <button id="prevDay" title="前一天">‹</button>
+      <input type="date" id="day">
+      <button id="nextDay" title="後一天">›</button>
+      <button id="goToday" class="ghost">回到今天</button>
+    </div>
+
+    <div class="card">
+      <div class="sumgrid">
+        <div class="ring-wrap"><canvas id="ring"></canvas><div class="ring-text" id="ringText"></div></div>
+        <div class="macros"><div id="macros"></div><div class="status" id="dayStatus"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="en c1">QUICK</span>記一餐</h2>
+      <div class="pills" id="mealPick">
+        <button data-meal="早餐">早餐</button><button data-meal="午餐">午餐</button><button data-meal="晚餐">晚餐</button><button data-meal="點心">點心</button>
+      </div>
+
+      <div class="drop" id="drop">
+        <div id="dropApi">
+          <div class="big">拍一張照就好</div>
+          <div class="small"><span class="pc-only">把食物照片拖進這個框、按 Ctrl+V 貼上，或按下面的按鈕，</span><span class="mobile-only">按「拍照」對著食物拍一張，</span>會自動算好熱量加進去。<br>便利商店的東西拍包裝背面的營養標示最準，讀完會自動存進「我常吃的」。</div>
+          <div class="photobtns">
+            <label class="filebtn primary">拍照<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden></label>
+            <label class="filebtn">從相簿選<input type="file" id="photoInput" accept="image/*" hidden></label>
+          </div>
+          <img id="photoPreview" alt="" hidden>
+        </div>
+        <div id="dropFree">
+          <div class="big">拍一張照，丟給 AI 就好</div>
+          <div class="bigbtns">
+            <button class="primary" data-open="chatgpt">開 ChatGPT</button>
+            <button class="primary" data-open="gemini">開 Gemini</button>
+          </div>
+          <ol class="pc-only">
+            <li>按上面的按鈕，問題會自動複製好</li>
+            <li>在那邊按 Ctrl+V 貼上，附上食物照片送出</li>
+            <li>按 AI 回覆下方的「複製」，回到這裡按 Ctrl+V，就記好了</li>
+          </ol>
+          <ol class="mobile-only">
+            <li>按上面的按鈕，問題會自動複製好</li>
+            <li>在輸入框長按選「貼上」，按＋附上食物照片，送出</li>
+            <li>按 AI 回覆下方的「複製」圖示，回到這裡按「貼上 AI 的回覆」，就記好了</li>
+          </ol>
+          <div class="small" style="margin-top:6px">便利商店的東西拍包裝背面的營養標示最準，讀完會自動存進「我常吃的」，下次點一下就好。</div>
+          <div style="margin-top:10px"><button id="pasteBtn" class="mobile-primary">貼上 AI 的回覆</button></div>
+        </div>
+      </div>
+
+      <div class="qtext">
+        <input type="text" id="qText" placeholder="想打字也行，例如：雞腿便當、無糖綠茶">
+        <button id="qGo" class="primary">送出</button>
+      </div>
+      <div class="msg" id="qMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="en c3">ONE TAP</span>點一下就加入</h2>
+      <div class="pills" id="catTabs"></div>
+      <div class="chips" id="presetChips"></div>
+      <div class="small" style="margin-top:10px">熱量是常見份量的大約值，品牌和份量不同會有差。加錯了按下方的「復原」，或在下面的清單刪掉。</div>
+      <details>
+        <summary>自己輸入熱量（例如照著包裝上的營養標示）</summary>
+        <div class="row" style="margin-top:10px">
+          <label>名稱<input type="text" id="mName" class="w200"></label>
+          <label>熱量（大卡）<input type="number" id="mKcal" class="w90"></label>
+          <label>蛋白質 g<input type="number" id="mP" class="w70"></label>
+          <label>碳水 g<input type="number" id="mC" class="w70"></label>
+          <label>脂肪 g<input type="number" id="mF" class="w70"></label>
+          <button id="mAdd" class="primary">加入</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2><span class="en c1">WEIGHT</span>體重</h2>
+        <div class="wstep">
+          <button class="wbtn" data-step="-0.1">－</button>
+          <input type="number" id="dWeight" class="wval" step="0.1">
+          <button class="wbtn" data-step="0.1">＋</button>
+          <button id="dWeightSave" class="primary">記下</button>
+        </div>
+        <div class="small" style="margin-top:8px" id="wHint">會先帶入上次的體重，按 ＋／－ 調整就好。</div>
+      </div>
+      <div class="card">
+        <h2><span class="en c2">WATER</span>喝水</h2>
+        <div class="water">
+          <div class="cups" id="cups"></div>
+          <button id="waterPlus" class="primary">＋ 一杯</button>
+        </div>
+        <div class="small" style="margin-top:8px"><span id="waterText"></span>　點杯子可以減少。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="en c4">MOVE</span>運動</h2>
+      <div class="chips" id="exChips"></div>
+      <details>
+        <summary>其他運動或不同時間</summary>
+        <div class="row" style="margin-top:10px">
+          <label>項目<select id="exType"></select></label>
+          <label>分鐘<input type="number" id="exMin" class="w70" value="30"></label>
+          <label>消耗（大卡）<input type="number" id="exKcal" class="w90" placeholder="自動估"></label>
+          <button id="exAdd" class="primary">加入</button>
+        </div>
+      </details>
+      <div id="exList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="en c3">MEALS</span>這天吃了</h2>
+      <div id="foodList"></div>
+      <div class="small" style="margin-top:6px">熱量數字可以點一下修改。按 ☆ 會存進「我常吃的」，一直留著不會消失。</div>
+    </div>
+  </section>
+
+  <!-- 體重 -->
+  <section id="tab-weight" hidden>
+    <div style="height:18px"></div>
+    <div class="stats" id="wStats"></div>
+    <div class="card notes" id="wNotes"></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h2 style="margin:0"><span class="en c2">TREND</span>體重趨勢</h2>
+        <div class="rtabs" id="rtabs">
+          <button data-r="30" class="on">30 天</button>
+          <button data-r="90">90 天</button>
+          <button data-r="0">全部</button>
+        </div>
+      </div>
+      <canvas id="wChart" class="chart"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:rgba(242,96,111,.55)"></span>每天的體重</span>
+        <span><span class="dot" style="background:#2b2d42"></span>7 天平均</span>
+        <span><span class="dot" style="background:#8a807b"></span>目標（虛線）</span>
+      </div>
+      <div class="small" style="margin-top:8px">體重每天上下 0.5～1 公斤很正常，水分、鹽分、生理期都會影響。看深藍色的 7 天平均線就好。</div>
+    </div>
+    <div class="card" id="ibCard" hidden>
+      <h2><span class="en c5">BODY</span>身體組成（InBody）</h2>
+      <div id="ibView"></div>
+    </div>
+    <div class="card">
+      <h2><span class="en c4">RECORDS</span>體重紀錄</h2>
+      <div class="tablewrap"><table><thead><tr><th>日期</th><th>體重</th><th>7 天平均</th><th></th></tr></thead><tbody id="wList"></tbody></table></div>
+      <div id="wEmpty" class="small" style="margin-top:8px">還沒有體重紀錄，在「今天」頁輸入第一筆吧。</div>
+    </div>
+  </section>
+
+  <!-- 週報 -->
+  <section id="tab-week" hidden>
+    <div style="height:18px"></div>
+    <div class="card">
+      <h2><span class="en c1">THIS WEEK</span>最近 7 天吃進的熱量</h2>
+      <canvas id="kChart" class="chart" style="height:220px"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#5bc6e6"></span>吃進</span>
+        <span><span class="dot" style="background:#8a807b"></span>每日目標（虛線）</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="en c3">DAILY</span>每天的紀錄</h2>
+      <div class="tablewrap"><table><thead><tr><th>日期</th><th>體重</th><th>吃進</th><th>蛋白質</th><th>運動</th><th>喝水</th></tr></thead><tbody id="weekBody"></tbody></table></div>
+      <div id="weekNotes" class="notes" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2><span class="en c5">ASK AI</span>請 AI 看看這週</h2>
+      <div class="row" style="align-items:center">
+        <button class="primary" data-weekopen="chatgpt">複製摘要並開 ChatGPT</button>
+        <button class="primary" data-weekopen="gemini">複製摘要並開 Gemini</button>
+        <button id="weekApi">在程式裡直接問 Gemini</button>
+      </div>
+      <div class="msg" id="weekMsg" style="margin-top:8px"></div>
+      <div id="weekAiOut" class="aiout" hidden></div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="tab-settings" hidden>
+    <div style="height:18px"></div>
+    <div class="card">
+      <h2><span class="en c1">PROFILE</span>個人資料</h2>
+      <div class="row">
+        <label>性別<select id="pSex"><option value="female">女</option><option value="male">男</option></select></label>
+        <label>年齡<input type="number" id="pAge" class="w70"></label>
+        <label>身高（公分）<input type="number" id="pHeight" step="0.1" class="w90"></label>
+        <label>平常活動量<select id="pAct"></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>目標體重（公斤）<input type="number" id="pGoal" step="0.1" class="w90" placeholder="可不填"></label>
+        <label>自訂每日熱量（大卡）<input type="number" id="pKcal" class="w90" placeholder="空著就自動算"></label>
+        <button id="pSave" class="primary">儲存</button>
+      </div>
+      <div class="msg" id="pMsg" style="margin-top:6px"></div>
+      <div class="info" id="pInfo"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="en c4">INBODY</span>InBody 數據（選填）</h2>
+      <div style="font-size:14px;line-height:1.8">沒有 InBody 也完全能用。有的話，填基礎代謝，熱量目標會改用這個數字算，比公式準；記下體脂率和骨骼肌，可以確認瘦下來的是脂肪，肌肉有留住。一兩個月量一次就夠了。</div>
+      <div class="row" style="margin-top:10px">
+        <label>測量日期<input type="date" id="ibDate"></label>
+        <label>基礎代謝（大卡）<input type="number" id="ibBmr" class="w90"></label>
+        <label>體脂率（%）<input type="number" id="ibFat" step="0.1" class="w90"></label>
+        <label>骨骼肌重（公斤）<input type="number" id="ibMus" step="0.1" class="w90"></label>
+        <button id="ibAdd" class="primary">加入</button>
+      </div>
+      <div class="msg" id="ibMsg" style="margin-top:6px"></div>
+      <div id="ibList" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="en c5">AI SETTING</span>最省事的用法：設定 Gemini 金鑰</h2>
+      <div style="font-size:14px;line-height:1.8">
+        設定好以後，只要把食物照片拖進程式或按 Ctrl+V，就會自動算好加進去，不用再開 ChatGPT 來回複製。金鑰是 Google 免費提供的，設定一次就好。
+      </div>
+      <ol class="steps">
+        <li>用 Google 帳號登入 aistudio.google.com/apikey（按右邊按鈕會幫你打開）</li>
+        <li>按「Create API key」（建立 API 金鑰），複製產生的那串文字</li>
+        <li>貼到下面，按「儲存並測試」</li>
+      </ol>
+      <div class="row">
+        <button id="openKeyPage">打開金鑰網頁</button>
+        <label>Gemini 金鑰<input type="password" id="aiKey" style="width:260px" autocomplete="off"></label>
+        <label>模型<select id="aiModel"></select></label>
+        <button id="aiSave" class="primary">儲存並測試</button>
+        <button id="aiClear">移除金鑰</button>
+      </div>
+      <div class="msg" id="aiMsg" style="margin-top:6px"></div>
+      <div class="info">
+        要知道的事：<br>
+        ・金鑰只存在這台電腦，下載備份檔時不會包含它。金鑰等於帳號的通行證，不要傳給別人。<br>
+        ・免費版每天有使用次數上限，一般記飲食的用量夠用，用完了隔天會恢復。<br>
+        ・依 Google 的說明，免費版送出的內容（例如食物照片和文字）可能被拿去改進他們的產品。介意的話，不要拍到人臉或私人資訊。<br>
+        ・如果出現「找不到這個模型」，換下拉選單裡的另一個模型再試。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="en c2">BACKUP</span>備份</h2>
+      <div class="row">
+        <button id="exportJson">下載備份檔</button>
+        <button id="importBtn">從備份檔還原</button>
+        <button id="exportWCsv">下載體重紀錄（Excel 可開）</button>
+        <button id="exportFCsv">下載飲食紀錄（Excel 可開）</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="msg" id="bkMsg" style="margin-top:6px"></div>
+      <div class="small" style="margin-top:8px">紀錄只存在這支手機（或這台電腦）裡。換手機前先按「下載備份檔」，存到「檔案」或傳給自己，到新手機再用「從備份檔還原」。</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="en c1">DELETE</span>不想用了</h2>
+      <div style="font-size:14px;line-height:1.8">按下面的按鈕，會刪掉這支手機上所有體重、飲食、運動紀錄和 Gemini 金鑰，刪了就救不回來。之後在主畫面長按圖示，選「刪除書籤」或「移除 App」，就完全清乾淨了。</div>
+      <div class="row" style="margin-top:10px"><button id="wipeAll" class="danger">刪除所有紀錄</button></div>
+    </div>
+  </section>
+</div>
+
+<div id="toast"><span id="toastText"></span><button id="toastUndo">復原</button></div>
+
+<script>
+'use strict';
+const KEY = 'weightTracker.v2', OLD_KEY = 'weightTracker.v1', DAY = 86400000;
+const $ = id => document.getElementById(id);
+const MEALS = ['早餐','午餐','晚餐','點心'];
+const EX = [['走路',3.5],['快走',4.3],['慢跑',7],['跑步（快）',9.8],['騎腳踏車',6],['游泳',6],['瑜珈',2.5],['皮拉提斯',3],['重量訓練',3.5],['有氧舞蹈',6.5],['跳繩',10],['爬樓梯',8],['爬山健行',6],['羽球',5.5],['家事打掃',3.3],['其他（自己填消耗）',0]];
+const EX_QUICK = [['走路',30],['快走',30],['慢跑',30],['騎腳踏車',30],['瑜珈',30],['重量訓練',30],['有氧舞蹈',30],['家事打掃',30]];
+const ACT = [[1.2,'幾乎不動（多半坐著）'],[1.375,'輕度（每週運動 1～3 天）'],[1.55,'中度（每週運動 3～5 天）'],[1.725,'高度（每週運動 6～7 天）']];
+const MODELS = ['gemini-3.5-flash','gemini-3-flash-preview','gemini-2.5-flash','gemini-3.1-flash-lite','gemini-2.5-flash-lite'];
+const SITES = { chatgpt:['ChatGPT','https://chatgpt.com/'], gemini:['Gemini','https://gemini.google.com/app'] };
+// 名稱、份量、大卡、蛋白質、碳水、脂肪（常見份量的大約值）
+const PRESETS = {
+  '早餐':[['茶葉蛋','1 顆',75,7,1,5],['御飯糰','1 個',200,5,38,3],['原味蛋餅','1 份',250,9,28,11],['火腿蛋三明治','1 個',300,12,30,14],['無糖豆漿','1 瓶',140,12,5,7],['拿鐵','中杯',180,9,14,9],['美式咖啡','1 杯',10,0,1,0],['地瓜','1 條',180,2,42,0],['香蕉','1 根',100,1,26,0]],
+  '超商':[['雞胸肉','1 包',120,24,2,2],['生菜沙拉（不含醬）','1 盒',60,3,10,1],['沙拉醬','1 包',90,0,3,9],['無糖優格','1 杯',120,6,12,5],['關東煮（蘿蔔玉米豆腐）','1 份',150,8,18,5],['飯糰加茶葉蛋','1 組',275,12,39,8],['義大利麵（微波）','1 盒',550,18,75,18]],
+  '正餐':[['白飯','1 碗',280,5,62,1],['雞腿便當','1 個',800,35,95,30],['排骨便當','1 個',850,32,100,35],['自助餐（一主三菜加飯）','1 份',700,30,80,28],['滷肉飯（小）','1 碗',400,10,55,15],['燙青菜','1 份',70,2,6,4],['滷蛋','1 顆',80,7,1,6],['火鍋（一般份量）','1 餐',900,45,70,45]],
+  '麵食':[['牛肉麵','1 碗',650,30,70,25],['陽春麵','1 碗',350,11,60,7],['水餃','10 顆',500,20,55,22],['鍋貼','10 顆',550,18,50,30],['義大利麵','1 盤',700,22,90,26],['拉麵','1 碗',700,25,80,30]],
+  '飲料':[['無糖茶','1 杯',0,0,0,0],['珍珠奶茶（半糖）','大杯',500,5,85,14],['珍珠奶茶（全糖）','大杯',650,5,120,14],['水果茶（微糖）','大杯',200,1,48,0],['含糖飲料','1 杯',250,0,62,0],['啤酒','1 罐',150,1,13,0]],
+  '點心':[['蘋果','1 顆',100,0,26,0],['芭樂','1 顆',80,2,17,1],['堅果','1 小把',170,5,6,15],['餅乾','3 片',150,2,20,7],['洋芋片','1 小包',280,3,26,18],['蛋糕','1 塊',350,5,40,19],['雞排','1 塊',650,35,40,38]],
+};
+
+/* ---------- 資料 ---------- */
+function blank(){
+  return { version:2,
+    profile:{ sex:'female', age:null, height:160, activity:1.375, goal:null, kcalCustom:null },
+    entries:[], foods:[], exercises:[], water:{}, library:[], inbody:[], ai:{ key:'', model:MODELS[0], site:'chatgpt' } };
+}
+function validEntry(e){ return e && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && typeof e.w === 'number'; }
+function normalize(d){
+  const b = blank();
+  if(!d || typeof d !== 'object') return b;
+  if(d.version !== 2 && Array.isArray(d.entries) && d.settings){
+    b.entries = d.entries.filter(validEntry);
+    b.profile.height = Number(d.settings.height) || 160;
+    b.profile.goal = d.settings.goal ?? null;
+    return b;
+  }
+  const out = { ...b, ...d };
+  out.profile = { ...b.profile, ...(d.profile || {}) };
+  out.ai = { ...b.ai, ...(d.ai || {}) };
+  ['entries','foods','exercises','library','inbody'].forEach(k => { if(!Array.isArray(out[k])) out[k] = []; });
+  out.entries = out.entries.filter(validEntry);
+  if(!out.water || typeof out.water !== 'object') out.water = {};
+  out.version = 2;
+  return out;
+}
+function load(){
+  try{ const v = localStorage.getItem(KEY); if(v) return normalize(JSON.parse(v)); }catch(e){}
+  try{ const o = localStorage.getItem(OLD_KEY); if(o) return normalize(JSON.parse(o)); }catch(e){}
+  return blank();
+}
+let db = load();
+function persist(){
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch(e){ alert('無法儲存：' + e.message); return false; }
+}
+persist();
+
+/* ---------- 小工具 ---------- */
+function todayStr(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function t(s){ const [y,m,d] = s.split('-').map(Number); return Date.UTC(y, m-1, d); }
+function addDays(s, n){ const d = new Date(t(s) + n*DAY); return d.getUTCFullYear() + '-' + String(d.getUTCMonth()+1).padStart(2,'0') + '-' + String(d.getUTCDate()).padStart(2,'0'); }
+function slash(s){ const [y,m,d] = s.split('-'); return y + '/' + m + '/' + d; }
+function md(s){ const [,m,d] = s.split('-'); return Number(m) + '/' + Number(d); }
+const WK = ['日','一','二','三','四','五','六'];
+function wk(s){ return '週' + WK[new Date(t(s)).getUTCDay()]; }
+function fmt(x, d=1){ return (Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toFixed(d); }
+function signed(x, d=1){ return (x > 0 ? '+' : '') + fmt(x,d); }
+function num(v){ const n = parseFloat(v); return isFinite(n) ? Math.round(n*10)/10 : 0; }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function flash(id, text, isErr){ const el = $(id); el.textContent = text; el.classList.toggle('err', !!isErr); clearTimeout(el._t); if(!isErr && text) el._t = setTimeout(() => el.textContent = '', 6000); }
+function sortedEntries(){ return [...db.entries].sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0); }
+function withAvg(list){
+  return list.map((e,i) => {
+    const end = t(e.date); let sum = 0, n = 0;
+    for(let j = i; j >= 0; j--){ if(end - t(list[j].date) > 6*DAY) break; sum += list[j].w; n++; }
+    return { ...e, avg: sum/n };
+  });
+}
+function latestWeight(){ const l = withAvg(sortedEntries()); return l.length ? l[l.length-1].avg : null; }
+function lastRawWeight(){ const l = sortedEntries(); return l.length ? l[l.length-1].w : null; }
+function bmi(w){ const h = db.profile.height/100; return w/(h*h); }
+function sumFoods(list){ return list.reduce((a,f) => ({ kcal:a.kcal+(+f.kcal||0), p:a.p+(+f.p||0), c:a.c+(+f.c||0), f:a.f+(+f.f||0) }), { kcal:0,p:0,c:0,f:0 }); }
+function foodsOn(d){ return db.foods.filter(f => f.date === d); }
+function exOn(d){ return db.exercises.filter(x => x.date === d); }
+function lowLine(){ return db.profile.sex === 'male' ? 1500 : 1200; }
+function actLabel(v){ const a = ACT.find(x => x[0] === Number(v)); return a ? a[1] : ''; }
+
+function targets(){
+  const p = db.profile, w = latestWeight();
+  if(!w || !p.height || (!p.age && !(latestInbody() && latestInbody().bmr))) return null;
+  const ib = latestInbody();
+  const bmr = ib && ib.bmr ? ib.bmr : 10*w + 6.25*p.height - 5*p.age + (p.sex === 'male' ? 5 : -161);
+  const bmrSrc = ib && ib.bmr ? 'InBody（' + slash(ib.date) + '）' : '公式估算';
+  const tdee = bmr * Number(p.activity);
+  const floor = Math.max(lowLine(), Math.round(bmr/50)*50);
+  let auto = Math.round((tdee - 400)/50)*50;
+  if(auto < floor) auto = floor;
+  const kcal = p.kcalCustom || auto;
+  const protein = Math.round(w * 1.2);
+  const fat = Math.round(kcal * 0.28 / 9);
+  const carbs = Math.max(0, Math.round((kcal - protein*4 - fat*9) / 4));
+  return { bmr, bmrSrc, tdee, floor, auto, kcal, protein, fat, carbs, w, low: !!(p.kcalCustom && p.kcalCustom < floor) };
+}
+function latestInbody(){ const l = [...db.inbody].sort((a,b) => a.date < b.date ? -1 : 1); return l.length ? l[l.length-1] : null; }
+function inLibrary(name){ return db.library.some(x => x.name === name); }
+function saveToLibrary(it){
+  db.library = db.library.filter(x => x.name !== it.name);
+  db.library.unshift({ name:it.name, amount:it.amount || '', kcal:num(it.kcal), p:num(it.p), c:num(it.c), f:num(it.f) });
+}
+function streakInfo(){
+  const days = new Set([...db.entries.map(e => e.date), ...db.foods.map(f => f.date), ...db.exercises.map(x => x.date), ...Object.keys(db.water)]);
+  const today = todayStr();
+  let d = days.has(today) ? today : addDays(today, -1), n = 0;
+  while(days.has(d)){ n++; d = addDays(d, -1); }
+  return { n, today: days.has(today) };
+}
+
+function copyText(text){
+  if(navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); } finally { ta.remove(); }
+}
+function download(name, text, type){
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function setupCanvas(c){
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  c.width = W*dpr; c.height = H*dpr;
+  const g = c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  g.font = '12px "Microsoft JhengHei", sans-serif';
+  return { g, W, H };
+}
+
+/* ---------- 提示框（可復原） ---------- */
+let undoFn = null;
+function toast(text, undo){
+  $('toastText').textContent = text;
+  undoFn = undo || null;
+  $('toastUndo').hidden = !undo;
+  const el = $('toast'); el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 6000);
+}
+$('toastUndo').onclick = () => { if(undoFn){ undoFn(); undoFn = null; } $('toast').classList.remove('show'); };
+
+/* ---------- AI ---------- */
+function foodPrompt(desc){
+  return '請幫我估算這餐的熱量和營養素，用台灣常見的份量來估。\n'
+    + (desc ? '吃了：' + desc + '\n' : '吃了什麼請看我附的照片。\n')
+    + '有照片的話，請參考照片判斷份量。\n'
+    + '如果照片拍的是包裝上的營養標示，請照標示上的數字，算成整包的量（每份數值乘以份數），name 寫出產品名稱（看得到品牌就寫上），from_label 填 true；其他情況 from_label 填 false。\n'
+    + '請只回覆一段 JSON，格式如下，不要加其他說明：\n'
+    + '{"items":[{"name":"食物名稱","amount":"份量","kcal":0,"protein":0,"carbs":0,"fat":0,"from_label":false}]}\n'
+    + 'kcal 是大卡，protein、carbs、fat 是公克，都填數字。食物名稱用繁體中文。';
+}
+function parseFoodReply(text){
+  const s = String(text).replace(/```(?:json)?/gi, '');
+  let obj = null;
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if(a >= 0 && b > a){ try{ obj = JSON.parse(s.slice(a, b+1)); }catch(e){} }
+  if(!obj || (!Array.isArray(obj.items) && !Array.isArray(obj))){
+    const a2 = s.indexOf('['), b2 = s.lastIndexOf(']');
+    if(a2 >= 0 && b2 > a2){ try{ obj = JSON.parse(s.slice(a2, b2+1)); }catch(e){} }
+  }
+  if(Array.isArray(obj)) obj = { items: obj };
+  if(obj && !Array.isArray(obj.items) && obj.name) obj = { items: [obj] };
+  if(!obj || !Array.isArray(obj.items) || !obj.items.length) throw new Error('看不懂剛剛貼上的內容。請按 AI 回覆下方的「複製」按鈕複製整段，再回來按 Ctrl+V。');
+  return obj.items.map(it => ({
+    name: String(it.name ?? it['名稱'] ?? '未命名').trim(),
+    amount: String(it.amount ?? it['份量'] ?? '').trim(),
+    kcal: num(it.kcal ?? it.calories ?? it['熱量']),
+    p: num(it.protein ?? it['蛋白質']),
+    c: num(it.carbs ?? it.carbohydrates ?? it['碳水']),
+    f: num(it.fat ?? it['脂肪']),
+    label: it.from_label === true || it.from_label === 'true',
+  }));
+}
+async function gemini(parts, wantJson){
+  const { key, model } = db.ai;
+  if(!key) throw new Error('還沒設定 Gemini 金鑰，請到「設定」填入。');
+  let res;
+  try{
+    res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents:[{ role:'user', parts }], generationConfig: wantJson ? { responseMimeType:'application/json' } : {} })
+    });
+  }catch(e){ throw new Error('連不上 Gemini，請確認網路有通。'); }
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok){
+    const m = (data.error && data.error.message) || res.statusText;
+    if(res.status === 429) throw new Error('免費額度暫時用完，或按得太頻繁。等一分鐘再試；如果是今天的額度用完，明天會恢復。');
+    if(res.status === 404) throw new Error('找不到這個模型，請到「設定」換另一個模型再試。');
+    if(res.status === 400 || res.status === 401 || res.status === 403) throw new Error('金鑰可能有誤或沒有權限：' + m);
+    throw new Error('Gemini 回覆錯誤：' + m);
+  }
+  const cand = data.candidates && data.candidates[0];
+  const txt = ((cand && cand.content && cand.content.parts) || []).filter(p => p.text && !p.thought).map(p => p.text).join('');
+  if(!txt) throw new Error('AI 沒有給出內容，換張照片或加幾個字說明再試一次。');
+  return txt;
+}
+function resizeImage(file){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const m = 1024, sc = Math.min(1, m / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => reject(new Error('這張照片讀不出來。iPhone 的 HEIC 格式請先轉成 JPG，或改用截圖。'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+function openSite(site, text){
+  db.ai.site = site; persist();
+  copyText(text);
+  window.open(SITES[site][1], '_blank');
+}
+
+/* ---------- 今天 ---------- */
+let cur = todayStr();
+let meal = defaultMeal();
+let cat = null, catAuto = true;
+let busy = false;
+
+function defaultMeal(){
+  const h = new Date().getHours();
+  return h < 10 ? '早餐' : h < 14 ? '午餐' : h < 17 ? '點心' : h < 21 ? '晚餐' : '點心';
+}
+function setMeal(m){ meal = m; [...$('mealPick').children].forEach(b => b.classList.toggle('on', b.dataset.meal === m)); }
+function drawRing(eaten, target){
+  const c = $('ring'), dpr = window.devicePixelRatio || 1, S = 150;
+  c.width = S*dpr; c.height = S*dpr; c.style.width = S + 'px'; c.style.height = S + 'px';
+  const g = c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  const r = 64, cx = S/2, cy = S/2;
+  g.lineWidth = 12; g.lineCap = 'round';
+  g.strokeStyle = '#f3eee0'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI*2); g.stroke();
+  if(target && eaten > 0){
+    const f = Math.min(eaten/target, 1);
+    g.strokeStyle = eaten > target*1.05 ? '#f6a25b' : '#5cc489';
+    g.beginPath(); g.arc(cx, cy, r, -Math.PI/2, -Math.PI/2 + f*Math.PI*2); g.stroke();
+  }
+}
+function bar(cls, label, val, target, unit){
+  const pct = target ? Math.min(val/target*100, 100) : 0;
+  return `<div class="mrow ${cls}"><div class="mlab"><span>${label}</span><span>${fmt(val,0)}${target ? ' / ' + target : ''} ${unit}</span></div><div class="mbar"><div style="width:${pct}%"></div></div></div>`;
+}
+function favorites(){
+  const map = new Map();
+  const cutoff = t(todayStr()) - 60*DAY;
+  db.foods.filter(f => t(f.date) >= cutoff).forEach(f => {
+    const k = f.name + '|' + (f.amount || '');
+    const o = map.get(k) || { n:0, item:f };
+    o.n++; if(f.date >= o.item.date) o.item = f;
+    map.set(k, o);
+  });
+  const lib = db.library.map(x => ({ ...x, star:true }));
+  const freq = [...map.values()].sort((a,b) => b.n - a.n).map(o => o.item).filter(f => !inLibrary(f.name));
+  return lib.concat(freq).slice(0, Math.max(14, lib.length));
+}
+function renderStreak(){
+  const s = streakInfo(), el = $('streak');
+  let x = '';
+  if(s.n === 0) x = '今天開始吧';
+  else if(!s.today) x = '今天記一下就能接上';
+  else if(s.n >= 30) x = '一個月了，太厲害';
+  else if(s.n >= 14) x = '兩週了，已經是習慣';
+  else if(s.n >= 7) x = '滿一週了，很棒';
+  else x = '繼續保持';
+  el.innerHTML = `<div class="l">連續記錄</div><div class="n">${s.n} 天</div><div class="x">${x}</div>`;
+}
+function renderChips(){
+  const fav = favorites();
+  const cats = (fav.length ? ['我常吃的'] : []).concat(Object.keys(PRESETS));
+  if(catAuto && fav.length) cat = '我常吃的';
+  if(!cat || !cats.includes(cat)) cat = fav.length ? '我常吃的' : (meal === '早餐' ? '早餐' : meal === '點心' ? '點心' : '正餐');
+  $('catTabs').innerHTML = cats.map(c => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${c}</button>`).join('');
+  const items = cat === '我常吃的'
+    ? fav.map(f => ({ name:f.name, amount:f.amount, kcal:f.kcal, p:f.p, c:f.c, f:f.f, src:f.src, star:!!f.star }))
+    : PRESETS[cat].map(a => ({ name:a[0], amount:a[1], kcal:a[2], p:a[3], c:a[4], f:a[5], src:'preset' }));
+  $('presetChips')._items = items;
+  $('presetChips').innerHTML = items.map((it,i) => `<button class="chip" data-i="${i}">${it.star ? '★ ' : ''}${esc(it.name)}<small>${esc(it.amount)}・約 ${fmt(+it.kcal||0,0)} 大卡</small></button>`).join('');
+}
+function renderToday(){
+  $('day').value = cur;
+  renderStreak();
+  const T = targets();
+  const hint = $('setupHint');
+  if(!T){
+    const miss = [];
+    if(!db.profile.age) miss.push('到「設定」填年齡和活動量 <button data-goto="settings">去設定</button>');
+    if(latestWeight() === null) miss.push('在下面記一筆體重');
+    hint.innerHTML = '再一步就能算出每天該吃多少：' + miss.join('，') + '。';
+    hint.hidden = false;
+  } else if(T.low){
+    hint.innerHTML = `自訂的每日熱量 ${db.profile.kcalCustom} 大卡，低於建議下限 ${T.floor} 大卡。吃太少容易累、掉肌肉，也比較容易復胖，可以到「設定」調高一點。`;
+    hint.hidden = false;
+  } else hint.hidden = true;
+
+  const foods = foodsOn(cur), S = sumFoods(foods);
+  const exK = exOn(cur).reduce((a,x) => a + (+x.kcal||0), 0);
+  drawRing(S.kcal, T && T.kcal);
+  $('ringText').innerHTML = `<div class="big">${fmt(S.kcal,0)}</div><div class="sm">${T ? '/ ' + T.kcal + ' 大卡' : '大卡'}</div>`;
+  $('macros').innerHTML = bar('p','蛋白質', S.p, T && T.protein, '克') + bar('c','碳水化合物', S.c, T && T.carbs, '克') + bar('f','脂肪', S.f, T && T.fat, '克');
+  const st = [];
+  if(T){
+    const left = T.kcal - S.kcal;
+    if(!foods.length) st.push(`今天的目標是 ${T.kcal} 大卡。`);
+    else if(left >= 0) st.push(`還可以吃 <b>${fmt(left,0)}</b> 大卡。`);
+    else st.push(`超過目標 ${fmt(-left,0)} 大卡，偶爾一天沒關係，看一週平均就好。`);
+  }
+  if(exK > 0) st.push(`運動另外消耗了 ${fmt(exK,0)} 大卡。`);
+  if(cur < todayStr() && foods.length && S.kcal < lowLine()){
+    st.push(`<span style="color:var(--warn)">這天記到的熱量偏低，可能有漏記。如果真的吃這麼少，身體容易累，也比較容易反彈。</span>`);
+  }
+  $('dayStatus').innerHTML = st.join('<br>');
+
+  // 快速記一餐：有沒有金鑰顯示不同內容
+  $('dropApi').hidden = !db.ai.key;
+  $('dropFree').hidden = !!db.ai.key;
+  setMeal(meal);
+  renderChips();
+
+  // 體重
+  const we = db.entries.find(e => e.date === cur);
+  const lw = lastRawWeight();
+  $('dWeight').value = we ? fmt(we.w) : (lw !== null ? fmt(lw) : '');
+  $('wHint').textContent = we ? '這天已經記了，要改的話調整後再按「記下」。' : (lw !== null ? '先帶入上次的體重，按 ＋／－ 調整後按「記下」。' : '第一次記錄，直接輸入數字。');
+
+  // 喝水
+  const cups = db.water[cur] || 0, goal = Math.max(8, cups);
+  $('cups').innerHTML = Array.from({ length: goal }, (_, i) => `<button class="cup ${i < cups ? 'full' : ''}" data-cup="${i}" title="${i+1} 杯"></button>`).join('');
+  $('waterText').textContent = cups + ' 杯（' + cups*250 + ' ml）';
+
+  // 運動
+  $('exChips').innerHTML = EX_QUICK.map(([n,m],i) => `<button class="chip" data-q="${i}">${n}<small>${m} 分鐘</small></button>`).join('');
+  $('exList').innerHTML = exOn(cur).map(x => `<div class="fitem"><div>${esc(x.name)} <span class="small">${x.min ? x.min + ' 分鐘' : ''}</span></div><div class="fr"><span>${fmt(+x.kcal||0,0)} 大卡</span><button class="del" data-ex="${x.id}">刪除</button></div></div>`).join('');
+
+  // 飲食清單
+  const html = MEALS.map(m => {
+    const items = foods.filter(f => f.meal === m);
+    if(!items.length) return '';
+    return `<div class="mealblk"><div class="mealhd"><span>${m}</span><span>${fmt(sumFoods(items).kcal,0)} 大卡</span></div>` +
+      items.map(f => `<div class="fitem"><div><div>${esc(f.name)} <span class="small">${esc(f.amount)}</span></div>` +
+        `<div class="small">蛋白質 ${fmt(+f.p||0,0)}g・碳水 ${fmt(+f.c||0,0)}g・脂肪 ${fmt(+f.f||0,0)}g${f.src === 'ai' ? '・AI 估算' : ''}</div></div>` +
+        `<div class="fr"><button class="kc" data-edit="${f.id}">${fmt(+f.kcal||0,0)}</button><button class="star ${inLibrary(f.name) ? 'on' : ''}" data-star="${f.id}" title="存進常用">${inLibrary(f.name) ? '★' : '☆'}</button><button class="del" data-food="${f.id}">刪除</button></div></div>`).join('') + '</div>';
+  }).join('');
+  $('foodList').innerHTML = html || '<div class="small">這天還沒有飲食紀錄。</div>';
+}
+
+function addFoods(items, src){
+  const ids = [];
+  const saved = items.filter(it => it.label);
+  saved.forEach(saveToLibrary);
+  if(saved.length){ cat = '我常吃的'; }
+  items.forEach(it => {
+    const id = uid(); ids.push(id);
+    db.foods.push({ id, date:cur, meal, name:it.name || '未命名', amount:it.amount || '', kcal:num(it.kcal), p:num(it.p), c:num(it.c), f:num(it.f), src: src || it.src || 'manual' });
+  });
+  persist(); renderToday();
+  const total = items.reduce((a,it) => a + num(it.kcal), 0);
+  const names = items.map(it => it.name).join('、');
+  toast(`已加到${meal}：${names.length > 18 ? names.slice(0,18) + '…' : names}，約 ${fmt(total,0)} 大卡${saved.length ? '，營養標示已存進常用' : ''}`, () => {
+    db.foods = db.foods.filter(f => !ids.includes(f.id)); persist(); renderToday();
+  });
+}
+function handleReplyText(text){
+  try{
+    const items = parseFoodReply(text);
+    if(tab !== 'today') show('today');
+    addFoods(items, 'ai');
+    flash('qMsg', '');
+  }catch(err){
+    if(tab !== 'today') show('today');
+    flash('qMsg', err.message, true);
+  }
+}
+async function analyzeWithGemini(desc, imgData){
+  if(busy) return;
+  busy = true; flash('qMsg', 'AI 分析中，大約等幾秒……');
+  try{
+    const parts = [{ text: foodPrompt(desc) }];
+    if(imgData) parts.push({ inline_data:{ mime_type:'image/jpeg', data: imgData.split(',')[1] } });
+    const items = parseFoodReply(await gemini(parts, true));
+    addFoods(items, 'ai');
+    flash('qMsg', '');
+    $('qText').value = '';
+  }catch(err){ flash('qMsg', err.message, true); }
+  finally{ busy = false; }
+}
+async function handleImage(file){
+  if(tab !== 'today') show('today');
+  if(!db.ai.key){
+    flash('qMsg', '在這裡直接分析照片要先設定 Gemini 金鑰（在「設定」頁）。現在可以先按「開 ChatGPT」，把照片傳給它。', true);
+    return;
+  }
+  try{
+    const data = await resizeImage(file);
+    $('photoPreview').src = data; $('photoPreview').hidden = false;
+    await analyzeWithGemini($('qText').value.trim(), data);
+  }catch(err){ flash('qMsg', err.message, true); }
+}
+
+/* ---------- 體重頁 ---------- */
+let range = 30;
+function weeklyRate(list){
+  if(list.length < 3) return null;
+  const last = t(list[list.length-1].date);
+  const pts = list.filter(e => last - t(e.date) <= 27*DAY).map(e => [(t(e.date)-last)/DAY, e.w]);
+  if(pts.length < 3 || -pts[0][0] < 7) return null;
+  const n = pts.length, mx = pts.reduce((a,p) => a+p[0], 0)/n, my = pts.reduce((a,p) => a+p[1], 0)/n;
+  let nu = 0, de = 0;
+  pts.forEach(([x,y]) => { nu += (x-mx)*(y-my); de += (x-mx)*(x-mx); });
+  return de ? nu/de*7 : null;
+}
+function renderWeight(){
+  const list = withAvg(sortedEntries());
+  const goal = db.profile.goal, h = db.profile.height;
+  const s = $('wStats');
+  if(!list.length){ s.innerHTML = ''; }
+  else {
+    const last = list[list.length-1], first = list[0], rate = weeklyRate(list);
+    let gv = '—', gs = '到「設定」填目標';
+    if(goal){ const d = last.avg - goal; gv = d <= 0 ? '達成' : fmt(d) + ' 公斤'; gs = '目標 ' + fmt(goal) + ' 公斤'; }
+    s.innerHTML = [
+      ['最新體重', fmt(last.w) + ' 公斤', slash(last.date)],
+      ['7 天平均', fmt(last.avg) + ' 公斤', list.length > 1 ? '比第一筆 ' + signed(last.avg - first.w) + ' 公斤' : '多記幾天會更準'],
+      ['BMI', fmt(bmi(last.avg)), '健康範圍 18.5～24'],
+      ['距離目標', gv, gs],
+      ['每週變化', rate === null ? '—' : signed(rate,2) + ' 公斤', rate === null ? '記滿一週後顯示' : '近四週的趨勢'],
+    ].map(c => `<div class="stat"><div class="k">${c[0]}</div><div class="v">${c[1]}</div><div class="s">${c[2]}</div></div>`).join('');
+  }
+  const out = [], minHealthy = 18.5*(h/100)*(h/100);
+  if(!list.length) out.push('<p>在「今天」頁記下體重。記滿一週以後，這裡會告訴你每週大概變化多少、照這個速度多久會到目標。</p>');
+  else {
+    const last = list[list.length-1], rate = weeklyRate(list);
+    if(rate === null) out.push('<p>再多記錄幾天（跨一週、至少三筆），就能算出每週的變化速度。</p>');
+    else if(rate < -last.avg*0.01) out.push(`<p class="warn">近四週平均每週減少 ${fmt(-rate,2)} 公斤，速度偏快。每週 0.5 公斤以內比較不容易復胖，也比較不傷身體，可以稍微放慢。</p>`);
+    else if(rate < -0.05){
+      out.push(`<p>近四週每週約減少 ${fmt(-rate,2)} 公斤，步調很穩，照這樣下去就好。</p>`);
+      if(goal && goal < last.avg){ const d = new Date(Date.now() + (last.avg-goal)/(-rate)*7*DAY); out.push(`<p>照目前的速度，大約 ${d.getFullYear()} 年 ${d.getMonth()+1} 月會到目標。</p>`); }
+    }
+    else if(rate > 0.1) out.push('<p>近四週稍微往上。偶爾波動很正常，先觀察下週的平均線再說。</p>');
+    else out.push('<p>近四週大致持平。想往下的話，可以從每天少喝一杯含糖飲料，或多走二十分鐘開始。</p>');
+  }
+  if(goal && goal < minHealthy) out.push(`<p class="warn">目標 ${fmt(goal)} 公斤的 BMI 是 ${fmt(bmi(goal))}，低於健康下限 18.5（以身高 ${fmt(h)} 公分來說約 ${fmt(minHealthy)} 公斤）。想再往下的話，先跟醫師或營養師聊聊比較安心。</p>`);
+  $('wNotes').innerHTML = out.join('');
+  const ibs = [...db.inbody].filter(x => x.fat || x.muscle).sort((a,b) => a.date < b.date ? -1 : 1);
+  $('ibCard').hidden = !ibs.length;
+  if(ibs.length){
+    let note = '<div class="small" style="margin-top:8px">再量一次以後，這裡會比較脂肪和肌肉的變化。</div>';
+    if(ibs.length >= 2){
+      const a = ibs[0], z = ibs[ibs.length-1], parts = [];
+      if(a.fat && z.fat) parts.push(`體脂率 ${fmt(a.fat)}% → ${fmt(z.fat)}%（${signed(z.fat - a.fat)}）`);
+      if(a.muscle && z.muscle) parts.push(`骨骼肌 ${fmt(a.muscle)} → ${fmt(z.muscle)} 公斤（${signed(z.muscle - a.muscle)}）`);
+      let tip = '';
+      if(a.muscle && z.muscle && z.muscle - a.muscle < -0.5) tip = '<p class="warn">骨骼肌少了一些。蛋白質吃夠、每週做兩三次肌力訓練（深蹲、彈力帶都可以），能幫忙把肌肉留住。</p>';
+      else if(a.fat && z.fat && z.fat < a.fat) tip = '<p>體脂率在往下，瘦掉的主要是脂肪，方向很好。</p>';
+      note = `<p>從 ${slash(a.date)} 到 ${slash(z.date)}：${parts.join('，')}。</p>` + tip;
+    }
+    $('ibView').innerHTML = '<div class="tablewrap"><table><thead><tr><th>日期</th><th>體脂率</th><th>骨骼肌重</th></tr></thead><tbody>' +
+      [...ibs].reverse().map(x => `<tr><td>${slash(x.date)}</td><td class="num">${x.fat ? fmt(x.fat) + ' %' : '—'}</td><td class="num">${x.muscle ? fmt(x.muscle) + ' 公斤' : '—'}</td></tr>`).join('') +
+      '</tbody></table></div><div class="notes">' + note + '</div>';
+  }
+  drawWeightChart(list);
+  $('wEmpty').hidden = !!list.length;
+  $('wList').innerHTML = [...list].reverse().map(e => `<tr><td>${slash(e.date)}</td><td class="num">${fmt(e.w)}</td><td class="num">${fmt(e.avg)}</td><td><button class="del" data-wdel="${e.date}">刪除</button></td></tr>`).join('');
+}
+function drawWeightChart(full){
+  const { g, W, H } = setupCanvas($('wChart'));
+  let list = full;
+  if(range){ const cut = t(todayStr()) - (range-1)*DAY; list = list.filter(e => t(e.date) >= cut); }
+  if(!list.length){ g.fillStyle = '#8a807b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(full.length ? '這段期間沒有紀錄' : '還沒有資料', W/2, H/2); return; }
+  const goal = db.profile.goal;
+  const ys = list.flatMap(e => [e.w, e.avg]); if(goal) ys.push(goal);
+  let lo = Math.floor(Math.min(...ys) - 0.5), hi = Math.ceil(Math.max(...ys) + 0.5);
+  if(hi - lo < 2){ hi += 1; lo -= 1; }
+  const pl = 44, pr = 14, pt = 12, pb = 28, cw = W-pl-pr, ch = H-pt-pb;
+  const x0 = t(list[0].date), x1 = t(list[list.length-1].date), xs = Math.max(x1-x0, DAY);
+  const X = v => list.length === 1 ? pl + cw/2 : pl + (v-x0)/xs*cw;
+  const Y = v => pt + (hi-v)/(hi-lo)*ch;
+  const span = hi - lo, step = span > 10 ? 2 : span > 5 ? 1 : 0.5;
+  g.strokeStyle = '#efe9da'; g.fillStyle = '#8a807b'; g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for(let v = lo; v <= hi + 1e-9; v += step){ const y = Y(v); g.beginPath(); g.moveTo(pl,y); g.lineTo(W-pr,y); g.stroke(); g.fillText(step < 1 ? v.toFixed(1) : String(v), pl-6, y); }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  const days = list.length === 1 ? 1 : Math.round(xs/DAY) + 1, nl = Math.min(6, days);
+  for(let i = 0; i < nl; i++){ const v = nl === 1 ? x0 : x0 + Math.round((xs/DAY)*i/(nl-1))*DAY; const d = new Date(v); g.fillText((d.getUTCMonth()+1) + '/' + d.getUTCDate(), X(v), H-pb+8); }
+  if(goal){ g.setLineDash([5,4]); g.strokeStyle = '#8a807b'; g.beginPath(); g.moveTo(pl,Y(goal)); g.lineTo(W-pr,Y(goal)); g.stroke(); g.setLineDash([]); g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText('目標 ' + fmt(goal), pl+4, Y(goal)-3); }
+  g.fillStyle = 'rgba(242,96,111,0.45)';
+  list.forEach(e => { g.beginPath(); g.arc(X(t(e.date)), Y(e.w), 3.5, 0, Math.PI*2); g.fill(); });
+  g.strokeStyle = '#2b2d42'; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath();
+  list.forEach((e,i) => { const x = X(t(e.date)), y = Y(e.avg); i ? g.lineTo(x,y) : g.moveTo(x,y); });
+  g.stroke();
+}
+
+/* ---------- 週報 ---------- */
+function weekRows(){
+  const end = todayStr(), rows = [];
+  for(let i = 6; i >= 0; i--){
+    const d = addDays(end, -i), f = foodsOn(d), S = sumFoods(f);
+    const we = db.entries.find(e => e.date === d);
+    rows.push({ date:d, w: we ? we.w : null, kcal: f.length ? S.kcal : null, p: f.length ? S.p : null,
+      ex: exOn(d).reduce((a,x) => a + (+x.kcal||0), 0), water: db.water[d] || 0 });
+  }
+  return rows;
+}
+function renderWeek(){
+  const rows = weekRows(), T = targets(), today = todayStr();
+  $('weekBody').innerHTML = rows.map(r => `<tr><td>${md(r.date)} ${wk(r.date)}</td><td class="num">${r.w === null ? '—' : fmt(r.w)}</td><td class="num">${r.kcal === null ? '沒記' : fmt(r.kcal,0)}</td><td class="num">${r.p === null ? '—' : fmt(r.p,0) + ' g'}</td><td class="num">${r.ex ? fmt(r.ex,0) : '—'}</td><td class="num">${r.water ? r.water + ' 杯' : '—'}</td></tr>`).join('');
+  const { g, W, H } = setupCanvas($('kChart'));
+  const vals = rows.map(r => r.kcal || 0), tgt = T ? T.kcal : null;
+  const maxV = Math.max(500, ...vals, tgt || 0) * 1.12;
+  const pl = 44, pr = 10, pt = 14, pb = 28, cw = W-pl-pr, ch = H-pt-pb;
+  const Y = v => pt + ch - v/maxV*ch;
+  const step = maxV > 3000 ? 1000 : 500;
+  g.strokeStyle = '#efe9da'; g.fillStyle = '#8a807b'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineWidth = 1;
+  for(let v = 0; v <= maxV; v += step){ g.beginPath(); g.moveTo(pl,Y(v)); g.lineTo(W-pr,Y(v)); g.stroke(); g.fillText(String(v), pl-6, Y(v)); }
+  const bw = cw/7;
+  rows.forEach((r,i) => {
+    const x = pl + i*bw;
+    if(r.kcal !== null){
+      g.fillStyle = tgt && r.kcal > tgt*1.1 ? '#f6a25b' : '#5bc6e6';
+      const y = Y(r.kcal), bh = Math.max(1, Y(0) - y);
+      g.fillRect(x + bw*0.22, y, bw*0.56, bh);
+    }
+    g.fillStyle = '#8a807b'; g.textAlign = 'center'; g.textBaseline = 'top';
+    g.fillText(md(r.date), x + bw/2, H-pb+8);
+  });
+  if(tgt){ g.setLineDash([5,4]); g.strokeStyle = '#8a807b'; g.beginPath(); g.moveTo(pl,Y(tgt)); g.lineTo(W-pr,Y(tgt)); g.stroke(); g.setLineDash([]); g.fillStyle = '#8a807b'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText('目標 ' + tgt, W-pr, Y(tgt)-3); }
+  const out = [], logged = rows.filter(r => r.kcal !== null);
+  if(!logged.length) out.push('<p>這週還沒有飲食紀錄。</p>');
+  else {
+    const avg = logged.reduce((a,r) => a + r.kcal, 0)/logged.length;
+    out.push(`<p>有記飲食的 ${logged.length} 天，平均每天吃 ${fmt(avg,0)} 大卡${T ? '，目標是 ' + T.kcal + ' 大卡' : ''}。</p>`);
+    const floor = lowLine();
+    const low = logged.filter(r => r.date < today && r.kcal < floor);
+    if(low.length >= 2) out.push(`<p class="warn">有 ${low.length} 天記到的熱量低於 ${floor} 大卡。可能是漏記；如果真的吃這麼少，容易餓過頭反彈，也會流失肌肉，份量可以補回來一點。</p>`);
+    if(T){
+      const ap = logged.reduce((a,r) => a + r.p, 0)/logged.length;
+      if(ap < T.protein*0.8) out.push(`<p>蛋白質平均每天 ${fmt(ap,0)} 克，目標約 ${T.protein} 克。可以多加蛋、豆腐、無糖豆漿、雞胸肉或魚。</p>`);
+      else out.push(`<p>蛋白質平均每天 ${fmt(ap,0)} 克，有吃夠。</p>`);
+    }
+  }
+  const ws = rows.filter(r => r.w !== null);
+  if(ws.length >= 2) out.push(`<p>這週體重從 ${fmt(ws[0].w)} 到 ${fmt(ws[ws.length-1].w)} 公斤（${signed(ws[ws.length-1].w - ws[0].w)}）。單週數字會受水分影響，連續看幾週比較準。</p>`);
+  $('weekNotes').innerHTML = out.join('');
+}
+function weekPrompt(){
+  const p = db.profile, T = targets(), rows = weekRows();
+  let s = '我的基本資料：' + (p.sex === 'male' ? '男性' : '女性') + (p.age ? '，' + p.age + ' 歲' : '') + '，身高 ' + fmt(p.height) + ' 公分';
+  if(p.activity) s += '，平常活動量：' + actLabel(p.activity);
+  s += '。\n';
+  if(p.goal) s += '目標體重 ' + fmt(p.goal) + ' 公斤。';
+  if(T) s += '每天熱量目標 ' + T.kcal + ' 大卡，蛋白質目標約 ' + T.protein + ' 克。';
+  const ib = latestInbody();
+  if(ib && (ib.fat || ib.muscle)) s += '\n最近一次 InBody（' + ib.date + '）：' + [ib.fat ? '體脂率 ' + fmt(ib.fat) + '%' : '', ib.muscle ? '骨骼肌 ' + fmt(ib.muscle) + ' 公斤' : '', ib.bmr ? '基礎代謝 ' + ib.bmr + ' 大卡' : ''].filter(Boolean).join('，') + '。';
+  s += '\n最近 7 天的紀錄（日期／早晨體重／吃進熱量／蛋白質／運動消耗／喝水）：\n';
+  s += rows.map(r => `${r.date}／${r.w === null ? '沒量' : fmt(r.w) + ' 公斤'}／${r.kcal === null ? '沒記' : fmt(r.kcal,0) + ' 大卡'}／${r.p === null ? '—' : fmt(r.p,0) + ' 克'}／${r.ex ? fmt(r.ex,0) + ' 大卡' : '無'}／${r.water} 杯`).join('\n');
+  const recent = db.foods.filter(f => t(f.date) >= t(addDays(todayStr(), -6))).map(f => f.name);
+  if(recent.length) s += '\n這週吃過的東西：' + [...new Set(recent)].slice(0, 40).join('、');
+  s += '\n\n請用繁體中文、輕鬆的語氣，給我溫和、可以長期維持的建議，300 字以內：這週哪裡做得好、下週可以調整的一兩件事。不要建議極端節食或斷食；如果我有幾天吃得太少，也請提醒我。';
+  return s;
+}
+
+/* ---------- 設定 ---------- */
+function renderSettings(){
+  const p = db.profile;
+  $('pSex').value = p.sex; $('pAge').value = p.age ?? ''; $('pHeight').value = p.height;
+  $('pAct').value = String(p.activity); $('pGoal').value = p.goal ?? ''; $('pKcal').value = p.kcalCustom ?? '';
+  $('aiKey').value = db.ai.key; $('aiModel').value = db.ai.model;
+  if(!$('ibDate').value) $('ibDate').value = todayStr();
+  const ibs = [...db.inbody].sort((a,b) => a.date < b.date ? 1 : -1);
+  $('ibList').innerHTML = ibs.length ? '<div class="tablewrap"><table><thead><tr><th>日期</th><th>基礎代謝</th><th>體脂率</th><th>骨骼肌重</th><th></th></tr></thead><tbody>' +
+    ibs.map(x => `<tr><td>${slash(x.date)}</td><td class="num">${x.bmr ? x.bmr + ' 大卡' : '—'}</td><td class="num">${x.fat ? fmt(x.fat) + ' %' : '—'}</td><td class="num">${x.muscle ? fmt(x.muscle) + ' 公斤' : '—'}</td><td><button class="del" data-ibdel="${x.id}">刪除</button></td></tr>`).join('') + '</tbody></table></div>' : '';
+  const T = targets(), info = $('pInfo');
+  if(!T){
+    info.innerHTML = '填好年齡、身高、活動量，再記一筆體重，這裡會算出每天的熱量和蛋白質目標。';
+  } else {
+    info.innerHTML = `依目前資料估算：<br>
+      ・基礎代謝約 ${fmt(T.bmr,0)} 大卡（躺著不動一天消耗的熱量，來源：${T.bmrSrc}）<br>
+      ・每日總消耗約 ${fmt(T.tdee,0)} 大卡（含日常活動）<br>
+      ・建議每日熱量 <b>${T.auto} 大卡</b>，比總消耗少約 400 大卡，大約每週減 0.3～0.5 公斤<br>
+      ・建議下限 ${T.floor} 大卡，低於這個容易疲倦、掉肌肉<br>
+      ・蛋白質目標約 ${T.protein} 克（每公斤體重 1.2 克）<br>
+      ${db.profile.kcalCustom ? `・目前使用自訂熱量 ${db.profile.kcalCustom} 大卡${T.low ? '<span style="color:var(--warn)">，低於建議下限</span>' : ''}<br>` : ''}
+      <span class="small">這些是用公式估算的參考值，每個人的實際消耗會不一樣，照著吃兩三週後看體重趨勢再微調。</span>`;
+  }
+}
+
+/* ---------- 分頁 ---------- */
+let tab = 'today';
+function show(name){
+  tab = name;
+  ['today','weight','week','settings'].forEach(n => $('tab-' + n).hidden = n !== name);
+  [...$('nav').children].forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  if(name === 'today') renderToday();
+  if(name === 'weight') renderWeight();
+  if(name === 'week') renderWeek();
+  if(name === 'settings') renderSettings();
+  window.scrollTo(0, 0);
+}
+$('nav').onclick = e => { const b = e.target.closest('button'); if(b) show(b.dataset.tab); };
+$('setupHint').onclick = e => { const b = e.target.closest('[data-goto]'); if(b) show(b.dataset.goto); };
+window.addEventListener('resize', () => { if(tab === 'weight') drawWeightChart(withAvg(sortedEntries())); if(tab === 'week') renderWeek(); });
+
+/* ---------- 全頁：貼上、拖放 ---------- */
+document.addEventListener('paste', e => {
+  const dt = e.clipboardData; if(!dt) return;
+  const imgItem = [...dt.items].find(i => i.kind === 'file' && i.type.startsWith('image/'));
+  if(imgItem){ e.preventDefault(); handleImage(imgItem.getAsFile()); return; }
+  const el = document.activeElement;
+  const editing = el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['button','checkbox','file','radio'].includes(el.type)));
+  if(editing) return;
+  const text = dt.getData('text');
+  if(text && text.trim()){ e.preventDefault(); handleReplyText(text); }
+});
+let dragDepth = 0;
+document.addEventListener('dragenter', e => { if([...(e.dataTransfer?.types || [])].includes('Files')){ dragDepth++; $('drop').classList.add('over'); } });
+document.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth-1); if(!dragDepth) $('drop').classList.remove('over'); });
+document.addEventListener('dragover', e => { if([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  if(!e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault(); dragDepth = 0; $('drop').classList.remove('over');
+  const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/'));
+  if(f) handleImage(f); else flash('qMsg', '請拖食物的照片進來', true);
+});
+
+/* ---------- 事件：今天 ---------- */
+$('exType').innerHTML = EX.map((x,i) => `<option value="${i}">${x[0]}</option>`).join('');
+$('pAct').innerHTML = ACT.map(a => `<option value="${a[0]}">${a[1]}</option>`).join('');
+$('aiModel').innerHTML = MODELS.map(m => `<option>${m}</option>`).join('');
+
+$('day').onchange = () => { if($('day').value){ cur = $('day').value; renderToday(); } };
+$('prevDay').onclick = () => { cur = addDays(cur, -1); renderToday(); };
+$('nextDay').onclick = () => { cur = addDays(cur, 1); renderToday(); };
+$('goToday').onclick = () => { cur = todayStr(); meal = defaultMeal(); renderToday(); };
+$('mealPick').onclick = e => { const b = e.target.closest('[data-meal]'); if(b) setMeal(b.dataset.meal); };
+
+$('dropFree').onclick = e => {
+  const b = e.target.closest('[data-open]'); if(!b) return;
+  openSite(b.dataset.open, foodPrompt($('qText').value.trim()));
+  flash('qMsg', isTouch ? `問題已經複製好了。到 ${SITES[b.dataset.open][0]} 長按輸入框貼上、附上照片送出；拿到回覆後按「複製」，回來按「貼上 AI 的回覆」。` : `問題已經複製好了。到 ${SITES[b.dataset.open][0]} 按 Ctrl+V，附上照片送出；拿到回覆後按「複製」，回來這裡按 Ctrl+V。`);
+};
+$('pasteBtn').onclick = async () => {
+  try{
+    const text = await navigator.clipboard.readText();
+    if(!text.trim()) throw new Error('empty');
+    handleReplyText(text);
+  }catch(e){ flash('qMsg', isTouch ? '讀不到剛剛複製的內容。請回到 ChatGPT 再按一次「複製」，回來後按「貼上 AI 的回覆」，跳出「貼上」時點一下。' : '請直接在這個頁面按 Ctrl+V 貼上 AI 的回覆。', true); }
+};
+$('photoInput').onchange = e => { const f = e.target.files[0]; if(f) handleImage(f); e.target.value = ''; };
+$('qGo').onclick = () => {
+  const desc = $('qText').value.trim();
+  if(!desc){ flash('qMsg', '寫下吃了什麼，或直接用上面的照片功能', true); return; }
+  if(db.ai.key) analyzeWithGemini(desc, null);
+  else {
+    const site = db.ai.site || 'chatgpt';
+    openSite(site, foodPrompt(desc));
+    flash('qMsg', isTouch ? `問題已經複製好了。到 ${SITES[site][0]} 長按輸入框貼上送出；拿到回覆後按「複製」，回來按「貼上 AI 的回覆」。` : `問題已經複製好了。到 ${SITES[site][0]} 按 Ctrl+V 送出；拿到回覆後按「複製」，回來這裡按 Ctrl+V。`);
+    $('qText').value = '';
+  }
+};
+$('qText').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.isComposing) $('qGo').click(); });
+
+$('catTabs').onclick = e => { const b = e.target.closest('[data-cat]'); if(b){ cat = b.dataset.cat; catAuto = false; renderChips(); } };
+$('presetChips').onclick = e => {
+  const b = e.target.closest('[data-i]'); if(!b) return;
+  const it = $('presetChips')._items[Number(b.dataset.i)];
+  addFoods([it], it.src === 'ai' ? 'ai' : 'manual');
+};
+$('mAdd').onclick = () => {
+  const name = $('mName').value.trim(), kcal = parseFloat($('mKcal').value);
+  if(!name){ alert('請填名稱'); return; }
+  if(!(kcal >= 0)){ alert('請填熱量'); return; }
+  addFoods([{ name, amount:'', kcal, p:$('mP').value, c:$('mC').value, f:$('mF').value }], 'manual');
+  ['mName','mKcal','mP','mC','mF'].forEach(id => $(id).value = '');
+};
+$('foodList').onclick = e => {
+  const del = e.target.dataset.food, ed = e.target.dataset.edit, st = e.target.dataset.star;
+  if(st){
+    const f = db.foods.find(x => x.id === st); if(!f) return;
+    if(inLibrary(f.name)){ db.library = db.library.filter(x => x.name !== f.name); toast('已從常用移除「' + f.name + '」'); }
+    else { saveToLibrary(f); toast('已存進常用：' + f.name + '，之後在「我常吃的」點一下就能加'); }
+    persist(); renderToday(); return;
+  }
+  if(del){
+    const f = db.foods.find(x => x.id === del);
+    db.foods = db.foods.filter(x => x.id !== del); persist(); renderToday();
+    if(f) toast('已刪除「' + f.name + '」', () => { db.foods.push(f); persist(); renderToday(); });
+  }
+  if(ed){
+    const f = db.foods.find(x => x.id === ed); if(!f) return;
+    const v = prompt('「' + f.name + '」的熱量改成多少大卡？', fmt(+f.kcal||0,0));
+    if(v === null) return;
+    const k = parseFloat(v);
+    if(!(k >= 0)){ alert('請輸入數字'); return; }
+    const ratio = f.kcal > 0 ? k / f.kcal : 1;
+    f.p = num(f.p*ratio); f.c = num(f.c*ratio); f.f = num(f.f*ratio); f.kcal = num(k);
+    persist(); renderToday();
+  }
+};
+
+document.querySelectorAll('.wbtn').forEach(b => b.onclick = () => {
+  const v = parseFloat($('dWeight').value) || lastRawWeight() || 55;
+  $('dWeight').value = fmt(v + Number(b.dataset.step));
+});
+$('dWeightSave').onclick = () => {
+  const w = parseFloat($('dWeight').value);
+  if(!(w >= 20 && w <= 300)){ alert('體重請輸入 20～300 之間的數字'); return; }
+  const old = db.entries.find(e => e.date === cur);
+  db.entries = db.entries.filter(e => e.date !== cur);
+  db.entries.push({ date:cur, w:Math.round(w*10)/10, note: old ? old.note || '' : '' });
+  persist(); renderToday();
+  toast('體重記好了：' + fmt(w) + ' 公斤', () => {
+    db.entries = db.entries.filter(e => e.date !== cur); if(old) db.entries.push(old); persist(); renderToday();
+  });
+};
+$('dWeight').addEventListener('keydown', e => { if(e.key === 'Enter') $('dWeightSave').click(); });
+$('waterPlus').onclick = () => { db.water[cur] = (db.water[cur] || 0) + 1; persist(); renderToday(); };
+$('cups').onclick = e => {
+  const b = e.target.closest('[data-cup]'); if(!b) return;
+  const i = Number(b.dataset.cup), n = db.water[cur] || 0;
+  db.water[cur] = i < n ? i : i + 1;
+  if(!db.water[cur]) delete db.water[cur];
+  persist(); renderToday();
+};
+function addExercise(name, met, min, kcal){
+  if(!(kcal >= 0)){
+    if(!met){ alert('「其他」請自己填消耗的大卡數'); return; }
+    const w = latestWeight();
+    if(!w){ alert('先記一筆體重，才能自動估算消耗'); return; }
+    if(!min){ alert('請填分鐘數'); return; }
+    kcal = Math.round(met * w * min/60);
+  }
+  const id = uid();
+  db.exercises.push({ id, date:cur, name, min, kcal });
+  persist(); renderToday();
+  toast(`已記下${name} ${min ? min + ' 分鐘' : ''}，約 ${kcal} 大卡`, () => { db.exercises = db.exercises.filter(x => x.id !== id); persist(); renderToday(); });
+}
+$('exChips').onclick = e => {
+  const b = e.target.closest('[data-q]'); if(!b) return;
+  const [name, min] = EX_QUICK[Number(b.dataset.q)];
+  addExercise(name, EX.find(x => x[0] === name)[1], min, NaN);
+};
+$('exType').onchange = () => { $('exKcal').placeholder = EX[$('exType').value][1] ? '自動估' : '請填'; };
+$('exAdd').onclick = () => {
+  const [name, met] = EX[$('exType').value];
+  addExercise(name, met, parseFloat($('exMin').value) || 0, parseFloat($('exKcal').value));
+  $('exKcal').value = '';
+};
+$('exList').onclick = e => {
+  const id = e.target.dataset.ex; if(!id) return;
+  db.exercises = db.exercises.filter(x => x.id !== id); persist(); renderToday();
+};
+
+/* ---------- 事件：體重、週報 ---------- */
+$('rtabs').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  range = Number(b.dataset.r);
+  [...$('rtabs').children].forEach(x => x.classList.toggle('on', x === b));
+  drawWeightChart(withAvg(sortedEntries()));
+};
+$('wList').onclick = e => {
+  const d = e.target.dataset.wdel; if(!d) return;
+  if(confirm('確定刪除 ' + slash(d) + ' 的體重紀錄？')){ db.entries = db.entries.filter(x => x.date !== d); persist(); renderWeight(); }
+};
+document.querySelectorAll('[data-weekopen]').forEach(b => b.onclick = () => {
+  openSite(b.dataset.weekopen, weekPrompt());
+  flash('weekMsg', isTouch ? `摘要已經複製好了，到 ${SITES[b.dataset.weekopen][0]} 長按輸入框貼上送出就好。` : `摘要已經複製好了，到 ${SITES[b.dataset.weekopen][0]} 按 Ctrl+V 送出就好。`);
+});
+$('weekApi').onclick = async () => {
+  if(!db.ai.key){ flash('weekMsg', '要先到「設定」填 Gemini 金鑰；沒有的話，用左邊的按鈕一樣可以問。', true); return; }
+  const btn = $('weekApi'); btn.disabled = true; flash('weekMsg', 'AI 正在看你的紀錄……');
+  try{
+    const txt = await gemini([{ text: weekPrompt() }], false);
+    const out = $('weekAiOut'); out.textContent = txt.replace(/\*\*/g, '').replace(/^#+\s*/gm, ''); out.hidden = false;
+    flash('weekMsg', '');
+  }catch(err){ flash('weekMsg', err.message, true); }
+  finally{ btn.disabled = false; }
+};
+
+/* ---------- 事件：設定 ---------- */
+$('pSave').onclick = () => {
+  const age = parseInt($('pAge').value, 10), h = parseFloat($('pHeight').value);
+  const gRaw = $('pGoal').value.trim(), g = parseFloat(gRaw);
+  const kRaw = $('pKcal').value.trim(), k = parseInt(kRaw, 10);
+  if($('pAge').value && !(age >= 12 && age <= 100)){ alert('年齡請輸入 12～100'); return; }
+  if(!(h >= 100 && h <= 250)){ alert('身高請輸入 100～250 之間的數字'); return; }
+  if(gRaw && !(g >= 20 && g <= 300)){ alert('目標體重請輸入 20～300 之間的數字，或留空'); return; }
+  if(kRaw && !(k >= 500 && k <= 5000)){ alert('自訂熱量請輸入 500～5000，或留空讓程式自動算'); return; }
+  Object.assign(db.profile, { sex:$('pSex').value, age: $('pAge').value ? age : null, height:h, activity:Number($('pAct').value), goal: gRaw ? Math.round(g*10)/10 : null, kcalCustom: kRaw ? k : null });
+  persist(); flash('pMsg', '已儲存'); renderSettings();
+};
+$('ibAdd').onclick = () => {
+  const date = $('ibDate').value, bmr = parseInt($('ibBmr').value, 10), fat = parseFloat($('ibFat').value), mus = parseFloat($('ibMus').value);
+  if(!date){ alert('請選測量日期'); return; }
+  if($('ibBmr').value && !(bmr >= 800 && bmr <= 3000)){ alert('基礎代謝請輸入 800～3000 之間的數字'); return; }
+  if($('ibFat').value && !(fat >= 3 && fat <= 60)){ alert('體脂率請輸入 3～60 之間的數字'); return; }
+  if($('ibMus').value && !(mus >= 10 && mus <= 80)){ alert('骨骼肌重請輸入 10～80 之間的數字'); return; }
+  if(!$('ibBmr').value && !$('ibFat').value && !$('ibMus').value){ alert('至少填一個數字'); return; }
+  db.inbody = db.inbody.filter(x => x.date !== date);
+  db.inbody.push({ id:uid(), date, bmr: $('ibBmr').value ? bmr : null, fat: $('ibFat').value ? Math.round(fat*10)/10 : null, muscle: $('ibMus').value ? Math.round(mus*10)/10 : null });
+  persist(); ['ibBmr','ibFat','ibMus'].forEach(id => $(id).value = '');
+  flash('ibMsg', isFinite(bmr) ? '已加入，熱量目標改用 InBody 的基礎代謝計算' : '已加入'); renderSettings();
+};
+$('ibList').onclick = e => {
+  const id = e.target.dataset.ibdel; if(!id) return;
+  if(confirm('確定刪除這筆 InBody 紀錄？')){ db.inbody = db.inbody.filter(x => x.id !== id); persist(); renderSettings(); }
+};
+$('openKeyPage').onclick = () => window.open('https://aistudio.google.com/apikey', '_blank');
+$('aiSave').onclick = async () => {
+  db.ai.key = $('aiKey').value.trim(); db.ai.model = $('aiModel').value; persist();
+  if(!db.ai.key){ flash('aiMsg', '請先貼上金鑰', true); return; }
+  const btn = $('aiSave'); btn.disabled = true; flash('aiMsg', '測試中……');
+  try{ await gemini([{ text:'請只回覆「OK」兩個字母。' }], false); flash('aiMsg', isTouch ? '成功！回到「今天」頁，按「拍照」試試看。' : '成功！回到「今天」頁，把食物照片拖進去試試看。'); }
+  catch(err){ flash('aiMsg', err.message, true); }
+  finally{ btn.disabled = false; }
+};
+$('aiClear').onclick = () => { db.ai.key = ''; $('aiKey').value = ''; persist(); flash('aiMsg', '金鑰已移除'); };
+
+$('exportJson').onclick = async () => {
+  const copy = JSON.parse(JSON.stringify(db)); copy.ai.key = '';
+  const name = '體重飲食備份_' + todayStr() + '.json', text = JSON.stringify(copy, null, 2);
+  try{
+    const file = new File([text], name, { type:'application/json' });
+    if(isTouch && navigator.canShare && navigator.canShare({ files:[file] })){
+      await navigator.share({ files:[file], title:'體重飲食備份' });
+      flash('bkMsg', '可以存到「檔案」或傳給自己保存');
+      return;
+    }
+  }catch(e){ if(e && e.name === 'AbortError') return; }
+  download(name, text, 'application/json');
+  flash('bkMsg', '備份檔已下載');
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const raw = JSON.parse(r.result);
+      if(!raw || !Array.isArray(raw.entries)) throw new Error('這不是這個程式的備份檔');
+      const d = normalize(raw);
+      if(!confirm(`要用備份檔取代目前的紀錄嗎？（體重 ${d.entries.length} 筆、飲食 ${d.foods.length} 筆）`)) return;
+      d.ai.key = db.ai.key || d.ai.key;
+      db = d; persist(); flash('bkMsg', '已還原'); renderSettings();
+    }catch(err){ alert('還原失敗：' + err.message); }
+  };
+  r.readAsText(f); e.target.value = '';
+};
+function csvCell(v){ return '"' + String(v ?? '').replace(/"/g, '""') + '"'; }
+$('exportWCsv').onclick = () => {
+  const rows = [['日期','體重','7天平均']].concat(withAvg(sortedEntries()).map(e => [e.date, fmt(e.w), fmt(e.avg)]));
+  download('體重紀錄_' + todayStr() + '.csv', '\ufeff' + rows.map(r => r.join(',')).join('\r\n'), 'text/csv');
+};
+$('exportFCsv').onclick = () => {
+  const fs = [...db.foods].sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal));
+  const rows = [['日期','餐別','名稱','份量','熱量','蛋白質','碳水','脂肪','來源']].concat(fs.map(f => [f.date, f.meal, csvCell(f.name), csvCell(f.amount), f.kcal, f.p, f.c, f.f, f.src === 'ai' ? 'AI 估算' : '手動']));
+  download('飲食紀錄_' + todayStr() + '.csv', '\ufeff' + rows.map(r => r.join(',')).join('\r\n'), 'text/csv');
+};
+
+/* ---------- 手機相關 ---------- */
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+if(isTouch) document.body.classList.add('touch');
+if(isTouch){ const pb = $('pasteBtn'); pb.classList.add('primary'); }
+$('qText').placeholder = isTouch ? '想打字也行，例如：雞腿便當、無糖綠茶（按鍵盤上的麥克風可以用說的）' : '想打字也行，例如：雞腿便當、無糖綠茶（按 Win＋H 可以用說的）';
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+let tipClosed = false; try{ tipClosed = sessionStorage.getItem('tipClosed') === '1'; }catch(e){}
+if(isIOS && !standalone && !tipClosed) $('installTip').hidden = false;
+$('installClose').onclick = () => { $('installTip').hidden = true; try{ sessionStorage.setItem('tipClosed','1'); }catch(e){} };
+if('serviceWorker' in navigator && location.protocol === 'https:'){ navigator.serviceWorker.register('sw.js').catch(() => {}); }
+if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(() => {}); }
+$('cameraInput').onchange = e => { const f = e.target.files[0]; if(f) handleImage(f); e.target.value = ''; };
+$('wipeAll').onclick = async () => {
+  if(!confirm('確定要刪除這支手機上的所有紀錄嗎？刪了就救不回來。')) return;
+  if(!confirm('再確認一次：真的全部刪除？')) return;
+  try{ localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY); }catch(e){}
+  try{ if(window.caches){ const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } }catch(e){}
+  try{ if(navigator.serviceWorker){ const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } }catch(e){}
+  db = blank();
+  alert('已經全部刪除。最後在主畫面長按圖示刪掉，就完全清乾淨了。');
+  location.reload();
+};
+
+show('today');
+</script>
+</body>
+</html>
